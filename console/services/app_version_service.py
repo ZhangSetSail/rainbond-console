@@ -4,7 +4,7 @@ import hashlib
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import QuerySet
@@ -1055,7 +1055,8 @@ class AppVersionService(object):
             result.append(self._serialize_version(version, previous_version))
         return result
 
-    def list_snapshot_versions_page(self, app_id: str, page: int = 1, page_size: int = 10) -> dict:
+    def list_snapshot_versions_page(self, app_id: str, page: Union[str, int] = 1,
+                                    page_size: Union[str, int] = 10) -> dict:
         try:
             page, page_size = int(page), int(page_size)
         except (TypeError, ValueError):
@@ -1069,7 +1070,7 @@ class AppVersionService(object):
         page = min(page, max(1, (total + page_size - 1) // page_size))
         offset = (page - 1) * page_size
         # One lookahead preserves the previous-version diff at a page boundary.
-        rows = list(versions[offset:offset + page_size + 1]) if total else []
+        rows = list(versions[offset:offset + page_size + 1]) if versions is not None and total else []
         items = [self._serialize_version(version, rows[index + 1] if index + 1 < len(rows) else None)
                  for index, version in enumerate(rows[:page_size])]
         return {"list": items, "has_template": bool(relation), "total": total, "page": page,
@@ -1154,7 +1155,7 @@ class AppVersionService(object):
             "current_version": baseline_version.version,  # type: ignore[union-attr]
             "current_version_id": baseline_version.ID,  # type: ignore[union-attr]
             "current_version_create_time": baseline_version.create_time.strftime('%Y-%m-%d %H:%M:%S')
-            if baseline_version.create_time else None,
+            if baseline_version and baseline_version.create_time else None,
             "latest_snapshot_version": latest_version.version,
             "latest_snapshot_version_id": latest_version.ID,
             "latest_publish_time": latest_publish.create_time.strftime('%Y-%m-%d %H:%M:%S') if latest_publish else None,
